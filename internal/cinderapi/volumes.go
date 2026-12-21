@@ -8,7 +8,7 @@ import (
 )
 
 // GetVolumes -
-func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderExtraVolMounts) []corev1.Volume {
+func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderExtraVolMounts) ([]corev1.Volume, error) {
 	var configAccessMode int32 = 0440
 
 	volumes := []corev1.Volume{
@@ -25,7 +25,11 @@ func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderE
 		volume.WritableDirVolume(volume.RunHttpdVolumeName),
 	}
 
-	return append(cinder.GetVolumes(parentName, false, extraVol, cinder.CinderAPIPropagation), volumes...)
+	baseVolumes, err := cinder.GetVolumes(parentName, false, extraVol, cinder.CinderAPIPropagation)
+	if err != nil {
+		return nil, err
+	}
+	return append(baseVolumes, volumes...), nil
 }
 
 // GetVolumeMounts - Cinder API VolumeMounts

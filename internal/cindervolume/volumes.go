@@ -9,7 +9,7 @@ import (
 )
 
 // GetVolumes -
-func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderExtraVolMounts, propagationInstanceName string) []corev1.Volume {
+func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderExtraVolMounts, propagationInstanceName string) ([]corev1.Volume, error) {
 	var configAccessMode int32 = 0440
 
 	volumes := []corev1.Volume{
@@ -26,7 +26,11 @@ func GetVolumes(parentName string, name string, extraVol []cinderv1beta1.CinderE
 
 	// Set the propagation levels for CinderVolume, including the backend name
 	propagation := append(cinder.CinderVolumePropagation, storage.PropagationType(propagationInstanceName))
-	return append(cinder.GetVolumes(parentName, true, extraVol, propagation), volumes...)
+	baseVolumes, err := cinder.GetVolumes(parentName, true, extraVol, propagation)
+	if err != nil {
+		return nil, err
+	}
+	return append(baseVolumes, volumes...), nil
 }
 
 // GetVolumeMounts - Cinder Volume VolumeMounts

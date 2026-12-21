@@ -79,12 +79,15 @@ func StatefulSet(
 	envVars["MALLOC_MMAP_THRESHOLD_"] = env.SetValue("131072")
 	envVars["MALLOC_TRIM_THRESHOLD_"] = env.SetValue("262144")
 
-	volumes := GetVolumes(
+	volumes, err := GetVolumes(
 		cinder.GetOwningCinderName(instance),
 		instance.Name,
 		instance.Spec.ExtraMounts,
 		instance.BackendName(),
 	)
+	if err != nil {
+		return nil, err
+	}
 	volumeMounts := GetVolumeMounts(
 		instance.Spec.ExtraMounts,
 		usesLVM,

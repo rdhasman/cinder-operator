@@ -36,7 +36,7 @@ func CronJob(
 	instance *cinderv1.Cinder,
 	labels map[string]string,
 	annotations map[string]string,
-) *batchv1.CronJob {
+) (*batchv1.CronJob, error) {
 	configAccessMode := int32(0440)
 
 	dbPurgeCommand := fmt.Sprintf(
@@ -90,6 +90,10 @@ func CronJob(
 	}
 
 	cronJobExtraMounts := []cinderv1.CinderExtraVolMounts{}
+	baseVolumes, err := GetVolumes(instance.Name, false, cronJobExtraMounts, DbsyncPropagation)
+	if err != nil {
+		return nil, err
+	}
 
 	cronjob := &batchv1.CronJob{
 		ObjectMeta: metav1.ObjectMeta{
@@ -127,7 +131,7 @@ func CronJob(
 									SecurityContext: pod.RestrictiveSecurityContext(users.CinderUID, users.CinderGID),
 								},
 							},
-							Volumes:                      append(GetVolumes(instance.Name, false, cronJobExtraMounts, DbsyncPropagation), cronJobVolumes...),
+							Volumes:                      append(baseVolumes, cronJobVolumes...),
 							RestartPolicy:                corev1.RestartPolicyNever,
 							ServiceAccountName:           instance.RbacResourceName(),
 							AutomountServiceAccountToken: ptr.To(false),
@@ -143,5 +147,5 @@ func CronJob(
 		cronjob.Spec.JobTemplate.Spec.Template.Spec.NodeSelector = *instance.Spec.NodeSelector
 	}
 
-	return cronjob
+	return cronjob, nil
 }

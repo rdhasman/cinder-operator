@@ -68,10 +68,13 @@ func StatefulSet(
 	// https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
 	//
 	// create Volume and VolumeMounts
-	volumes := GetVolumes(
+	volumes, err := GetVolumes(
 		cinder.GetOwningCinderName(instance),
 		instance.Name,
 		instance.Spec.ExtraMounts)
+	if err != nil {
+		return nil, err
+	}
 	volumeMounts := GetVolumeMounts(instance.Spec.ExtraMounts)
 
 	// add CA cert if defined
