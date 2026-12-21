@@ -1173,7 +1173,16 @@ func (r *CinderReconciler) reconcileNormal(ctx context.Context, instance *cinder
 	}
 
 	// create CronJob
-	cronjobDef := cinder.CronJob(instance, serviceLabels, serviceAnnotations)
+	cronjobDef, err := cinder.CronJob(instance, serviceLabels, serviceAnnotations)
+	if err != nil {
+		instance.Status.Conditions.Set(condition.FalseCondition(
+			condition.CronJobReadyCondition,
+			condition.ErrorReason,
+			condition.SeverityWarning,
+			condition.CronJobReadyErrorMessage,
+			err.Error()))
+		return ctrl.Result{}, err
+	}
 	cronjob := cronjob.NewCronJob(
 		cronjobDef,
 		5*time.Second,

@@ -67,10 +67,13 @@ func StatefulSet(
 
 	podSecurityContext := pod.RestrictivePodSecurityContext(users.CinderUID, users.CinderGID)
 
-	volumes := GetVolumes(
+	volumes, err := GetVolumes(
 		cinder.GetOwningCinderName(instance),
 		instance.Name,
 		instance.Spec.ExtraMounts)
+	if err != nil {
+		return nil, err
+	}
 	volumeMounts := GetVolumeMounts(instance.Spec.ExtraMounts)
 
 	// Add the CA bundle

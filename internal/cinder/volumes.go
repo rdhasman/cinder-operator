@@ -1,14 +1,21 @@
 package cinder
 
 import (
+	"errors"
+	"fmt"
+
 	cinderv1beta1 "github.com/openstack-k8s-operators/cinder-operator/api/v1beta1"
 	"github.com/openstack-k8s-operators/lib-common/modules/common/volume"
 	"github.com/openstack-k8s-operators/lib-common/modules/storage"
 	corev1 "k8s.io/api/core/v1"
 )
 
-// GetVolumes -
-func GetVolumes(name string, storageSvc bool, extraVol []cinderv1beta1.CinderExtraVolMounts, svc []storage.PropagationType) []corev1.Volume {
+// ErrNoVolumeSource is returned when an extraMounts volume has no volume source set.
+var ErrNoVolumeSource = errors.New("no volume source set")
+
+// GetVolumes - returns an error if an extraMounts volume cannot be converted
+// to a core volume source, instead of panicking on a nil source.
+func GetVolumes(name string, storageSvc bool, extraVol []cinderv1beta1.CinderExtraVolMounts, svc []storage.PropagationType) ([]corev1.Volume, error) {
 	var scriptsVolumeDefaultMode int32 = 0755
 	var configAccessMode int32 = 0440
 	var dirOrCreate = corev1.HostPathDirectoryOrCreate
@@ -147,7 +154,13 @@ func GetVolumes(name string, storageSvc bool, extraVol []cinderv1beta1.CinderExt
 	for _, exv := range extraVol {
 		for _, vol := range exv.Propagate(svc) {
 			for _, v := range vol.Volumes {
-				volumeSource, _ := v.ToCoreVolumeSource()
+				volumeSource, err := v.ToCoreVolumeSource()
+				if err != nil {
+					return nil, fmt.Errorf("invalid extraMounts volume %q: %w", v.Name, err)
+				}
+				if volumeSource == nil || *volumeSource == (corev1.VolumeSource{}) {
+					return nil, fmt.Errorf("invalid extraMounts volume %q: %w", v.Name, ErrNoVolumeSource)
+				}
 				convertedVolume := corev1.Volume{
 					Name:         v.Name,
 					VolumeSource: *volumeSource,
@@ -156,7 +169,7 @@ func GetVolumes(name string, storageSvc bool, extraVol []cinderv1beta1.CinderExt
 			}
 		}
 	}
-	return res
+	return res, nil
 }
 
 // RunOnHostVolumeMount returns a VolumeMount that shims a host storage binary
