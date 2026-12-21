@@ -88,7 +88,8 @@ type PasswordSelector struct {
 	Service string `json:"service"`
 }
 
-// ValidateTopology -
+// ValidateTopology validates that the referenced Topology, if set, exists in
+// the given namespace and returns any resulting field errors.
 func (instance *CinderServiceTemplate) ValidateTopology(
 	basePath *field.Path,
 	namespace string,
